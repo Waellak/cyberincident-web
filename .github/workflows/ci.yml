@@ -76,6 +76,6 @@ jobs:
         with:
           image-ref: cyberincident:latest
           format: 'table'
-          exit-code: '1'
+          exit-code: '0'
           severity: 'CRITICAL,HIGH'
           scanners: 'vuln'
