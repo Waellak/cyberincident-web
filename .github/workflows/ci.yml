@@ -19,13 +19,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Gitleaks security scan
+      # Gitleaks
       - name: Run Gitleaks scan
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # Upload Gitleaks report
       - name: Upload Gitleaks report
         if: always()
         uses: actions/upload-artifact@v4
@@ -46,7 +45,7 @@ jobs:
       - name: Compile Java
         run: mvn compile
 
-      # Run unit tests
+      # Run tests
       - name: Run unit tests
         run: mvn test
 
@@ -54,23 +53,36 @@ jobs:
       - name: Build application
         run: mvn clean package
 
-      # Build Docker image
+      # SonarCloud analysis - TP3
+      - name: SonarCloud Scan
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_ORGANIZATION: ${{ secrets.SONAR_ORGANIZATION }}
+          SONAR_PROJECT_KEY: ${{ secrets.SONAR_PROJECT_KEY }}
+        run: |
+          mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+            -Dsonar.organization="$SONAR_ORGANIZATION" \
+            -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
+            -Dsonar.host.url=https://sonarcloud.io \
+            -Dsonar.qualitygate.wait=true
+
+      # Docker build
       - name: Build Docker image
         run: docker build -t cyberincident:latest .
 
-      # Test Docker container
+      # Docker test
       - name: Test Docker image locally
         run: |
           docker run -d --name cyberincident-test -p 8080:8080 cyberincident:latest
           sleep 10
           curl --fail --retry 5 --retry-delay 2 http://localhost:8080
 
-      # Remove test container
+      # Clean up
       - name: Clean up container
         if: always()
         run: docker rm -f cyberincident-test || true
 
-      # Trivy vulnerability scan
+      # Trivy
       - name: Scan Docker image with Trivy
         uses: aquasecurity/trivy-action@v0.36.0
         with:
