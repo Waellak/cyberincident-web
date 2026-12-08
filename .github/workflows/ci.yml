@@ -51,6 +51,9 @@ jobs:
         run: mvn test
 
       # Build application
+            # Build application
+      # Build application
+
       - name: Build application
         run: mvn clean package
 
